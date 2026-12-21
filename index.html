@@ -351,7 +351,7 @@ footer.end a{color:#fff}
   <div class="sh"><div><h3>Quest board</h3><p class="mute small">Every open task that moves something on this board. Small is under 15 minutes, medium under 90, large is a half day or a team kickoff.</p></div><div class="seg" id="seg" role="group" aria-label="Filter by size"></div></div>
   <div class="qcols" id="qcols"></div>
  </div>
- <div class="sh wsh"><div><h2>Waiting on you</h2><p class="mute">Ranked by what it costs to leave undone. Decisions and checks only you can make. Each one ticked is worth XP too. Ticks are saved on this phone.</p></div><div class="mute small" id="wsum"></div></div>
+ <div class="sh wsh"><div><h2>Waiting on you</h2><p class="mute">Ranked by what it costs to leave undone. Decisions and checks only you can make. Each one ticked is worth XP too. Ticks sync across your devices.</p></div><div class="mute small" id="wsum"></div></div>
  <ul class="wl" id="wl"></ul>
 </div></section>
 
@@ -474,31 +474,30 @@ function quests(){
   return `<div class="qcol ${s}${seg===s?' sel':''}"><h4>${tag(s)}<span><b>${k}</b> of ${L.length} · ${v[s]} XP each</span></h4><div class="qprog"><i style="width:${L.length?k/L.length*100:0}%"></i></div><ul class="ql">${items.map(q=>`<li class="${done[q.id]?'done':''}" data-q="${esc(q.id)}"><input type="checkbox" data-q="${esc(q.id)}" ${done[q.id]?'checked':''} aria-label="Mark done: ${esc(q.t)}"><div><p class="qt2">${esc(q.t)}</p><p class="gain">${esc(q.gain)}</p><div class="qm">${refLink(q)}<span>about ${q.mins} min</span></div></div></li>`).join('')}</ul></div>`}).join('');
 }
 
-let pdb=null;
+const SYNC='https://rxvhovhmqtn5rcd4qujoslst4y0xkqdf.lambda-url.us-east-2.on.aws/';let tok=null,pdb=true;
 function syncNote(t){const n=$('syncn');if(n)n.textContent=t}
-function pset(id,body){if(!pdb)return;const r=pdb.doc(id);(body?r.set(body):r.delete()).catch(()=>syncNote('Could not save to sync. Saved on this device.'))}
+async function tk(){if(tok)return tok;let k='';try{k=localStorage.getItem('kelso-key')||''}catch(e){}const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('kelso-sync:'+k));return tok=[...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('')}
+async function put(id,b){const r=await fetch(SYNC,{method:'POST',headers:{'content-type':'application/json','x-k':await tk()},body:JSON.stringify({id,b})});if(!r.ok)throw new Error(r.status)}
+function pset(id,body){const p=store.get('kelso-pending',{});p[id]=body||null;store.set('kelso-pending',p);flush().then(()=>syncNote('Synced across your devices.')).catch(()=>syncNote('Offline. Saved on this device, will sync when back online.'))}
+async function flush(){const p=store.get('kelso-pending',{});for(const [id,b] of Object.entries(p)){await put(id,b);const q=store.get('kelso-pending',{});if(JSON.stringify(q[id])===JSON.stringify(b)){delete q[id];store.set('kelso-pending',q)}}}
 async function sync(){
  syncNote('Saved on this device. Connecting sync...');
- if(!window.claude||!claude.use){syncNote('Saved on this device only.');return}
- const db=await claude.use('db');if(!db){syncNote('Saved on this device only.');return}
- let col;try{col=db.collection('progress')}catch(e){return}
- let ready=false;const tm=setTimeout(()=>{if(!ready)syncNote('Sync not reachable yet. Saved on this device.')},10000);
- col.onSnapshot(s=>{
-  if(s.metadata.fromCache&&s.empty)return;
-  if(!s.metadata.fromCache&&s.empty&&!ready){
-   ready=true;clearTimeout(tm);pdb=col;
-   const q=store.get('kelso-quests',{}),w=store.get('kelso-done',{});
-   (async()=>{for(const [id,o] of Object.entries(q))await col.doc(id).set({k:'q',at:o.at,xp:o.xp,size:o.size}).catch(()=>{});
-    for(const [id,at] of Object.entries(w))await col.doc(id).set({k:'w',at}).catch(()=>{})})();
+ try{
+  await flush();
+  const r=await fetch(SYNC,{headers:{'x-k':await tk()},cache:'no-store'});if(!r.ok)throw new Error(r.status);
+  const all=await r.json(),q0=store.get('kelso-quests',{}),w0=store.get('kelso-done',{});
+  if(!Object.keys(all).length&&(Object.keys(q0).length||Object.keys(w0).length)){
+   for(const [id,o] of Object.entries(q0))await put(id,{k:'q',at:o.at,xp:o.xp,size:o.size});
+   for(const [id,at] of Object.entries(w0))await put(id,{k:'w',at});
    syncNote('Synced across your devices.');return}
-  if(!s.metadata.fromCache){ready=true;clearTimeout(tm);syncNote('Synced across your devices.')}
-  pdb=col;
   const q={},w={};
-  s.docs.forEach(d=>{const x=d.data()||{};if(x.k==='q')q[d.id]={at:String(x.at),xp:Number(x.xp)||0,size:String(x.size)};else if(x.k==='w')w[d.id]=String(x.at)});
+  for(const [id,x] of Object.entries(all)){if(!x)continue;if(x.k==='q')q[id]={at:String(x.at),xp:Number(x.xp)||0,size:String(x.size)};else if(x.k==='w')w[id]=String(x.at)}
   store.set('kelso-quests',q);store.set('kelso-done',w);
   hero();game();quests();waiting();
- },e=>{clearTimeout(tm);syncNote('Sync is off for this visit. Saved on this device.')});
+  syncNote('Synced across your devices.');
+ }catch(e){syncNote('Offline. Saved on this device, will sync when back online.')}
 }
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&D)sync()});
 
 async function desk(){
  if(!window.claude||!claude.use)return;
