@@ -611,6 +611,12 @@ function boot(){hero();game();quests();waiting();sync();desk();ideas();projects(
 })().then(j=>{D=j;bind();boot()}).catch(err=>{if(err.message==='locked'){$('h1').textContent='Board locked';$('dek').textContent='Open the private link Claude sent you once on this phone. After that it opens straight from the icon.';return}$('h1').textContent='The board could not load its data';$('dek').textContent='The data did not load ('+err.message+'). Reload the page; if it stays, the morning refresh may have failed.'});
 }
 </script>
-<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+<script>
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+{let ev=null;const b=document.getElementById('inst');
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;b.hidden=false;b.textContent='Install app'});
+ b.addEventListener('click',async()=>{if(!ev)return;ev.prompt();try{await ev.userChoice}catch(x){}ev=null;b.hidden=true});
+ addEventListener('appinstalled',()=>{b.hidden=true})}
+</script>
 </body>
 </html>
