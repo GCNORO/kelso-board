@@ -621,7 +621,7 @@ function boot(){hero();game();quests();waiting();sync();desk();ideas();projects(
 }
 </script>
 <script>
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
 {let ev=null;const b=document.getElementById('inst');
  addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;b.hidden=false;b.textContent='Install app'});
  b.addEventListener('click',async()=>{if(!ev)return;ev.prompt();try{await ev.userChoice}catch(x){}ev=null;b.hidden=true});
@@ -639,11 +639,15 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
  let dlg=null;
  function sheet(text){
   if(!dlg){dlg=document.createElement('dialog');dlg.className='askd';
-   dlg.innerHTML='<form method="dialog"><h3>Ask Claude about this</h3><p class="ah">Add your question at the end. The button copies this text and opens the Kelso project in Claude. There, click the message box and paste (Ctrl+V; on the phone, long-press and Paste).</p><textarea id="askt" rows="9"></textarea><div class="ab"><button type="button" class="qbtn" id="askgo">Copy and open Claude</button><button value="x" class="ask">Cancel</button></div><p class="ah" id="askok" role="status"></p></form>';
+   dlg.innerHTML='<form method="dialog"><h3>Ask Claude about this</h3><p class="ah">Step 1: add your question at the end and copy the text. Step 2: open the Kelso chat and paste it into the message box.</p><textarea id="askt" rows="9"></textarea><div class="ab"><button type="button" class="qbtn" id="askcp">Copy text</button><a class="ask" id="askgo" href="'+P+'" target="_blank" rel="noopener">Open Kelso chat</a><button value="x" class="ask">Close</button></div><p class="ah" id="askok" role="status"></p><p class="ah" style="font-size:12px;opacity:.6">Board build 22 Dec c</p></form>';
    document.body.appendChild(dlg);
-   dlg.querySelector('#askgo').addEventListener('click',async()=>{const v=dlg.querySelector('#askt').value;let c;try{c=navigator.clipboard.writeText(v)}catch(x){}
-    window.open(P,'_blank','noopener');let ok=false;try{await c;ok=!!c}catch(x){}
-    dlg.querySelector('#askok').textContent=ok?'Copied. Paste it into the Kelso chat.':'Could not copy automatically. Select the text above and copy it.';})}
+   const t=dlg.querySelector('#askt'),ok=dlg.querySelector('#askok'),cp=dlg.querySelector('#askcp');
+   cp.addEventListener('click',async()=>{let done=false;
+    try{await navigator.clipboard.writeText(t.value);done=true}catch(x){}
+    if(!done){try{t.focus();t.select();done=document.execCommand('copy')}catch(x){}}
+    if(done){cp.textContent='Copied ✓';ok.textContent='Copied. Now open the Kelso chat and paste it in the message box.'}
+    else{t.focus();t.select();ok.textContent='Your browser blocked copying. The text is selected: press Ctrl+C (phone: tap Copy).'}});}
+  dlg.querySelector('#askcp').textContent='Copy text';
   dlg.querySelector('#askt').value=text;dlg.querySelector('#askok').textContent='';dlg.showModal();
   const t=dlg.querySelector('#askt');t.focus();t.setSelectionRange(t.value.length,t.value.length)}
  document.addEventListener('click',e=>{const b=e.target.closest('[data-ask]');if(!b)return;e.preventDefault();sheet(msgFor(b.dataset.ask))})}
