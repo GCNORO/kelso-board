@@ -470,7 +470,7 @@ function game(){
 function refLink(q){const i=D.ideas.find(x=>x.id===q.ref);return i?`<a href="#${esc(i.id)}" data-open="${esc(i.id)}">${esc(q.p)}</a>`:`<span>${esc(q.p)}</span>`}
 function tag(s){return `<span class="sz ${s}"><i><span></span></i>${SZ[s]}</span>`}
 function quests(){
- const v=XPV(),done=store.get('kelso-quests',{}),Q=[...(D.quests||[])].sort((a,b)=>a.pri-b.pri);
+ const v=XPV(),done=store.get('kelso-quests',{}),Q=[...((window.KD||{}).quests||[])].sort((a,b)=>a.pri-b.pri);
  $('t3').innerHTML=['S','M','L'].map(s=>{
   const q=Q.find(x=>x.size===s&&done[x.id]&&ld(done[x.id].at)===tkey)||Q.find(x=>x.size===s&&!done[x.id]);
   if(!q)return `<div class="empty">Every ${SZ[s].toLowerCase()} task is done. New ones arrive with the morning refresh.</div>`;
@@ -519,7 +519,7 @@ async function desk(){
  }catch(e){}
 }
 function toggleQ(id,on){
- const q=(D.quests||[]).find(x=>x.id===id);if(!q)return;
+ const q=((window.KD||{}).quests||[]).find(x=>x.id===id);if(!q)return;
  const d=store.get('kelso-quests',{});if(on)d[id]={at:new Date().toISOString(),xp:XPV()[q.size],size:q.size};else delete d[id];
  store.set('kelso-quests',d);pset(id,on?{k:'q',...d[id]}:null);quests();game();
  if(on)document.querySelectorAll(`[data-q="${CSS.escape(id)}"]:is(article,li)`).forEach(el=>{const f=document.createElement('span');f.className='fx';f.textContent='+'+XPV()[q.size]+' XP';el.appendChild(f);setTimeout(()=>f.remove(),1200)});
@@ -617,7 +617,7 @@ function boot(){hero();game();quests();waiting();sync();desk();ideas();projects(
  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b(e.s),iterations:e.n,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
  let pt;try{pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b(e.iv)},key,b(e.c))}catch(x){try{localStorage.removeItem('kelso-key')}catch(y){}throw new Error('locked')}
  return JSON.parse(new TextDecoder().decode(pt));
-})().then(j=>{D=j;bind();boot()}).catch(err=>{if(err.message==='locked'){$('h1').textContent='Board locked';$('dek').textContent='Open the private link Claude sent you once on this phone. After that it opens straight from the icon.';return}$('h1').textContent='The board could not load its data';$('dek').textContent='The data did not load ('+err.message+'). Reload the page; if it stays, the morning refresh may have failed.'});
+})().then(j=>{D=j;window.KD=j;bind();boot()}).catch(err=>{if(err.message==='locked'){$('h1').textContent='Board locked';$('dek').textContent='Open the private link Claude sent you once on this phone. After that it opens straight from the icon.';return}$('h1').textContent='The board could not load its data';$('dek').textContent='The data did not load ('+err.message+'). Reload the page; if it stays, the morning refresh may have failed.'});
 }
 </script>
 <script>
@@ -632,9 +632,9 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
  function msgFor(k){
   if(!k)return 'About my Kelso board: ';
   const [t,id]=[k.slice(0,1),k.slice(2)];
-  if(t==='q'){const q=(D.quests||[]).find(x=>x.id===id);if(!q)return 'About my Kelso board: ';
+  if(t==='q'){const q=((window.KD||{}).quests||[]).find(x=>x.id===id);if(!q)return 'About my Kelso board: ';
    return `About this Kelso board task (id ${q.id}):\nProject: ${q.p}\nTask: ${q.t}\nWhy it matters: ${q.gain}\nSource: ${q.src}\n\nMy question: `}
-  const w=(D.waiting||[]).find(x=>x.id===id);if(!w)return 'About my Kelso board: ';
+  const w=((window.KD||{}).waiting||[]).find(x=>x.id===id);if(!w)return 'About my Kelso board: ';
   return `About this Kelso board item waiting on me (id ${w.id}, rank ${w.rank}):\nProject: ${w.p}\nItem: ${w.t}\nWhy it matters: ${w.why||''}\nSource: ${w.src}\n\nMy question: `}
  let dlg=null;
  function sheet(text){
