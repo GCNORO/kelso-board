@@ -43,6 +43,12 @@ button{font:inherit}
 .meta .inst+.inst{margin-left:8px}
 .ask{min-height:32px;padding:0 10px;border-radius:999px;border:1px solid currentColor;background:transparent;color:inherit;font:600 13px "Red Hat Text",sans-serif;cursor:pointer;opacity:.85}
 .ask:hover{opacity:1}
+.askd{border:0;border-radius:18px;padding:22px;width:min(560px,94vw);color:#0b1f4b;background:#fff}
+.askd::backdrop{background:#0b1f4b99}
+.askd h3{margin:0 0 8px;font:700 22px "Red Hat Display",sans-serif}
+.askd textarea{width:100%;font:16px/1.45 "Red Hat Text",sans-serif;padding:12px;border-radius:12px;border:1px solid #c5cce0;resize:vertical}
+.askd .ab{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.askd .ah{font-size:14px;color:#4a5578;margin:6px 0}
 .toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);max-width:min(92vw,460px);background:#0b1f4b;color:#fff;padding:12px 16px;border-radius:14px;font-size:15px;box-shadow:0 8px 30px #0006;z-index:99}
 .hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
 #top h1{font-size:clamp(32px,4.6vw,52px);font-weight:700;color:#fff;max-width:20ch}
@@ -421,7 +427,7 @@ function hero(){
 function waiting(){
  const done=store.get('kelso-done',{});
  const w=[...D.waiting].sort((a,b)=>(a.rank??99)-(b.rank??99)||a.since.localeCompare(b.since));
- $('wl').innerHTML=w.map(x=>{const age=-diff(x.since);return `<li class="${done[x.id]?'done':''}"><span class="wr" aria-label="Rank">${x.rank??''}</span><input type="checkbox" id="c-${esc(x.id)}" data-id="${esc(x.id)}" ${done[x.id]?'checked':''} aria-label="Mark done"><div><div class="wp">${esc(x.p)}</div><p class="wt">${esc(x.t)}</p>${x.why?`<p class="wy">${esc(x.why)}</p>`:''}<div class="wm"><span><b>${x.mins} min</b> of your time</span><span>waiting ${age} day${age===1?'':'s'}</span><span>${esc(x.src)}</span><button type="button" class="ask" data-ask="${esc(x.p+': '+x.t)}">Ask Claude</button></div></div></li>`}).join('');
+ $('wl').innerHTML=w.map(x=>{const age=-diff(x.since);return `<li class="${done[x.id]?'done':''}"><span class="wr" aria-label="Rank">${x.rank??''}</span><input type="checkbox" id="c-${esc(x.id)}" data-id="${esc(x.id)}" ${done[x.id]?'checked':''} aria-label="Mark done"><div><div class="wp">${esc(x.p)}</div><p class="wt">${esc(x.t)}</p>${x.why?`<p class="wy">${esc(x.why)}</p>`:''}<div class="wm"><span><b>${x.mins} min</b> of your time</span><span>waiting ${age} day${age===1?'':'s'}</span><span>${esc(x.src)}</span><button type="button" class="ask" data-ask="w:${esc(x.id)}">Ask Claude</button></div></div></li>`}).join('');
  const open=w.filter(x=>!done[x.id]);
  $('wsum').textContent=open.length?`${open.length} open, about ${open.reduce((s,x)=>s+x.mins,0)} minutes in all`:'All clear';
 }
@@ -469,13 +475,13 @@ function quests(){
   const q=Q.find(x=>x.size===s&&done[x.id]&&ld(done[x.id].at)===tkey)||Q.find(x=>x.size===s&&!done[x.id]);
   if(!q)return `<div class="empty">Every ${SZ[s].toLowerCase()} task is done. New ones arrive with the morning refresh.</div>`;
   const dn=!!done[q.id];
-  return `<article class="qc ${s}${dn?' done':''}" data-q="${esc(q.id)}"><div class="top">${tag(s)}<span class="xp">+${v[s]} XP</span></div><p class="qt">${esc(q.t)}</p><p class="gain">${esc(q.gain)}</p><div class="qm">${refLink(q)}<span>about ${q.mins} min</span><button type="button" class="ask" data-ask="${esc(q.p+': '+q.t)}">Ask Claude</button></div><button type="button" class="qbtn" data-q="${esc(q.id)}" aria-pressed="${dn}">${dn?'Done. Undo':'Mark done'}</button></article>`}).join('');
+  return `<article class="qc ${s}${dn?' done':''}" data-q="${esc(q.id)}"><div class="top">${tag(s)}<span class="xp">+${v[s]} XP</span></div><p class="qt">${esc(q.t)}</p><p class="gain">${esc(q.gain)}</p><div class="qm">${refLink(q)}<span>about ${q.mins} min</span><button type="button" class="ask" data-ask="q:${esc(q.id)}">Ask Claude</button></div><button type="button" class="qbtn" data-q="${esc(q.id)}" aria-pressed="${dn}">${dn?'Done. Undo':'Mark done'}</button></article>`}).join('');
  $('seg').innerHTML=['All','S','M','L'].map(s=>`<button type="button" data-seg="${s}" aria-pressed="${seg===s}">${s==='All'?'All':SZ[s]}</button>`).join('');
  const qc=$('qcols');qc.classList.toggle('one',seg!=='All');
  qc.innerHTML=['S','M','L'].filter(s=>seg==='All'||seg===s||innerWidth>860).map(s=>{
   const L=Q.filter(x=>x.size===s),k=L.filter(x=>done[x.id]).length;
   const items=[...L.filter(x=>!done[x.id]),...L.filter(x=>done[x.id])];
-  return `<div class="qcol ${s}${seg===s?' sel':''}"><h4>${tag(s)}<span><b>${k}</b> of ${L.length} · ${v[s]} XP each</span></h4><div class="qprog"><i style="width:${L.length?k/L.length*100:0}%"></i></div><ul class="ql">${items.map(q=>`<li class="${done[q.id]?'done':''}" data-q="${esc(q.id)}"><input type="checkbox" data-q="${esc(q.id)}" ${done[q.id]?'checked':''} aria-label="Mark done: ${esc(q.t)}"><div><p class="qt2">${esc(q.t)}</p><p class="gain">${esc(q.gain)}</p><div class="qm">${refLink(q)}<span>about ${q.mins} min</span><button type="button" class="ask" data-ask="${esc(q.p+': '+q.t)}">Ask Claude</button></div></div></li>`).join('')}</ul></div>`}).join('');
+  return `<div class="qcol ${s}${seg===s?' sel':''}"><h4>${tag(s)}<span><b>${k}</b> of ${L.length} · ${v[s]} XP each</span></h4><div class="qprog"><i style="width:${L.length?k/L.length*100:0}%"></i></div><ul class="ql">${items.map(q=>`<li class="${done[q.id]?'done':''}" data-q="${esc(q.id)}"><input type="checkbox" data-q="${esc(q.id)}" ${done[q.id]?'checked':''} aria-label="Mark done: ${esc(q.t)}"><div><p class="qt2">${esc(q.t)}</p><p class="gain">${esc(q.gain)}</p><div class="qm">${refLink(q)}<span>about ${q.mins} min</span><button type="button" class="ask" data-ask="q:${esc(q.id)}">Ask Claude</button></div></div></li>`).join('')}</ul></div>`}).join('');
 }
 
 const SYNC='https://rxvhovhmqtn5rcd4qujoslst4y0xkqdf.lambda-url.us-east-2.on.aws/';let tok=null,pdb=true;
@@ -623,13 +629,24 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
 </script>
 <script>
 {const P='https://claude.ai/code/project/chan_0123YLmkwxHspy5opBHX6qaY';
- function toast(t){let n=document.querySelector('.toast');if(!n){n=document.createElement('div');n.className='toast';n.setAttribute('role','status');document.body.appendChild(n)}n.textContent=t;clearTimeout(n._t);n._t=setTimeout(()=>n.remove(),6000)}
- document.addEventListener('click',async e=>{const b=e.target.closest('[data-ask]');if(!b)return;e.preventDefault();
-  const item=b.dataset.ask,msg=item?'About this Kelso board item: "'+item+'". ':'About my Kelso board: ';
-  let c;try{c=navigator.clipboard.writeText(msg)}catch(x){}
-  window.open(P,'_blank','noopener');
-  let ok=false;try{await c;ok=!!c}catch(x){}
-  toast(ok?'Copied. Paste it in the Kelso project chat and add what you want cleared up.':'Opening the Kelso project in Claude.')})}
+ function msgFor(k){
+  if(!k)return 'About my Kelso board: ';
+  const [t,id]=[k.slice(0,1),k.slice(2)];
+  if(t==='q'){const q=(D.quests||[]).find(x=>x.id===id);if(!q)return 'About my Kelso board: ';
+   return `About this Kelso board task (id ${q.id}):\nProject: ${q.p}\nTask: ${q.t}\nWhy it matters: ${q.gain}\nSource: ${q.src}\n\nMy question: `}
+  const w=(D.waiting||[]).find(x=>x.id===id);if(!w)return 'About my Kelso board: ';
+  return `About this Kelso board item waiting on me (id ${w.id}, rank ${w.rank}):\nProject: ${w.p}\nItem: ${w.t}\nWhy it matters: ${w.why||''}\nSource: ${w.src}\n\nMy question: `}
+ let dlg=null;
+ function sheet(text){
+  if(!dlg){dlg=document.createElement('dialog');dlg.className='askd';
+   dlg.innerHTML='<form method="dialog"><h3>Ask Claude about this</h3><p class="ah">Add your question at the end. The button copies this text and opens the Kelso project in Claude. There, click the message box and paste (Ctrl+V; on the phone, long-press and Paste).</p><textarea id="askt" rows="9"></textarea><div class="ab"><button type="button" class="qbtn" id="askgo">Copy and open Claude</button><button value="x" class="ask">Cancel</button></div><p class="ah" id="askok" role="status"></p></form>';
+   document.body.appendChild(dlg);
+   dlg.querySelector('#askgo').addEventListener('click',async()=>{const v=dlg.querySelector('#askt').value;let c;try{c=navigator.clipboard.writeText(v)}catch(x){}
+    window.open(P,'_blank','noopener');let ok=false;try{await c;ok=!!c}catch(x){}
+    dlg.querySelector('#askok').textContent=ok?'Copied. Paste it into the Kelso chat.':'Could not copy automatically. Select the text above and copy it.';})}
+  dlg.querySelector('#askt').value=text;dlg.querySelector('#askok').textContent='';dlg.showModal();
+  const t=dlg.querySelector('#askt');t.focus();t.setSelectionRange(t.value.length,t.value.length)}
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-ask]');if(!b)return;e.preventDefault();sheet(msgFor(b.dataset.ask))})}
 </script>
 </body>
 </html>
